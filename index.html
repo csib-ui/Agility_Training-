@@ -1,0 +1,896 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#111b18">
+<title>Body Feint | Soccer Mat Trainer</title>
+<style>
+:root{color-scheme:dark;--bg:#111b18;--panel:#1b2924;--line:#405148;--text:#f3f5ed;--sub:#bdc9bf;--lime:#d9fa80;--gold:#ffb347;--red:#ff9a9a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 "Atkinson Hyperlegible Next","Atkinson Hyperlegible",Verdana,sans-serif}
+main{max-width:1060px;margin:auto;padding:clamp(20px,5vw,58px)}header{margin-bottom:28px}header p{color:var(--lime);margin:0;font-size:.85rem}h1{font-size:clamp(2.8rem,8vw,5rem);line-height:1;letter-spacing:-.06em;margin:.2em 0}h2{font-size:1.18rem;margin:0 0 12px}p{margin:.4em 0 1em}.sub,small{color:var(--sub)}a{color:var(--lime)}
+.layout{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:18px}.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:clamp(16px,3vw,26px)}
+.stage{text-align:center}.cue{display:flex;align-items:center;justify-content:center;white-space:pre-line;font-size:clamp(1.8rem,6vw,3.1rem);line-height:1.1;font-weight:800;margin:.25em 0;min-height:2.3em;border-radius:14px}.detail{min-height:3em;color:var(--sub);margin-bottom:.3em}
+.feedback{min-height:1.6em;margin:0 0 .6em;font-weight:700;color:var(--lime)}.feedback[data-status="late"]{color:var(--gold)}.feedback[data-status="missed"]{color:var(--red)}
+.mat{position:relative;isolation:isolate;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:1fr 1fr;gap:18px;max-width:min(560px,100%);margin:16px auto 24px;padding:10px 3px}.mat::before{content:"";position:absolute;inset:24% 16.6%;border:2px solid var(--line);border-radius:10px;z-index:-1;background:linear-gradient(90deg,transparent 49.5%,var(--line) 49.5% 50.5%,transparent 50.5%)}
+.zone{display:grid;place-content:center;justify-items:center;justify-self:center;width:clamp(64px,17vw,96px);height:clamp(64px,17vw,96px);padding:0;border:2px solid #637568;border-radius:50%;background:#18241f;font-size:clamp(1.5rem,5vw,2.3rem);font-weight:400;line-height:1;cursor:default;touch-action:manipulation;user-select:none;-webkit-tap-highlight-color:transparent}
+.zone::after{content:none;font-size:.66rem;font-weight:700;letter-spacing:.07em;margin-top:.3em}
+.mat>.zone:nth-child(-n+3):not([data-active]){color:var(--sub)}
+.zone[data-active]{border-width:4px}
+.zone[data-active="home"]{background:#47614f;border-color:#8fb09a}.zone[data-active="home"]::after{content:"START"}
+.zone[data-active="plant"]{background:var(--gold);color:#182019;border-color:#fff3dd;border-radius:24%}.zone[data-active="plant"]::after{content:"PLANT"}
+.zone[data-active="exit"]{background:var(--lime);color:#182019;border-color:#fff}.zone[data-active="exit"]::after{content:"EXPLODE";letter-spacing:.03em;font-size:.6rem}
+@keyframes cueflash{0%{background:rgba(217,250,128,.95);color:#152015}100%{background:transparent;color:var(--text)}}
+.cue.flash{animation:cueflash .7s ease-out}
+@media(prefers-reduced-motion:reduce){.cue.flash{animation:none}}
+/* A lit zone pulses until it is touched. Past its target time the border turns red and dashed. */
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,255,255,.6)}100%{box-shadow:0 0 0 18px rgba(255,255,255,0)}}
+.zone[data-wait]{cursor:pointer;animation:pulse 1s ease-out infinite}
+.zone[data-late]{border-color:#ff6b6b;border-style:dashed}
+@media(prefers-reduced-motion:reduce){.zone[data-wait]{animation:none;box-shadow:0 0 0 8px rgba(255,255,255,.55)}}
+.controls{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}button,select{min-height:46px;font:inherit;border-radius:10px;border:1px solid #788b7e;padding:8px 13px;background:#25372f;color:var(--text)}button{cursor:pointer}button.primary{background:var(--lime);color:#152015;font-weight:800;border-color:var(--lime)}button:disabled,select:disabled{opacity:.55;cursor:default}:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+label{display:block;margin:0 0 12px}select{display:block;width:100%;margin-top:3px}input[type=range]{display:block;width:100%;margin-top:6px;accent-color:var(--lime)}input[type=checkbox]{accent-color:var(--lime);width:18px;height:18px;vertical-align:middle}details{margin:0 0 18px}summary{cursor:pointer;color:var(--lime);min-height:44px;padding:10px 0}details[open] summary{margin-bottom:8px}.directions{padding-left:1.25em}.directions li{margin:.5em 0}footer{margin-top:18px;font-size:.9rem}[hidden]{display:none!important}
+#summary{white-space:pre-line;text-align:left;max-width:30em;margin:0 auto 1em}
+.sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+table{width:100%;border-collapse:collapse;font-size:.9rem}th,td{text-align:left;padding:6px 4px;border-bottom:1px solid var(--line)}caption{text-align:left;color:var(--sub);padding-bottom:6px}meter{width:100%;min-width:40px}
+.linkish{background:none;border:0;color:var(--sub);text-decoration:underline;min-height:44px;padding:8px 0}
+/* Camera: a large setup view, or a small live preview while training. */
+#cam{position:fixed;z-index:20;background:#0b120f;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+#camView{position:relative;line-height:0}#camVideo{display:block;width:100%;height:auto;background:#000}#camOverlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#camBar{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:6px 10px;font-size:.78rem;color:var(--sub)}#camBar button{min-height:34px;padding:2px 10px;font-size:.8rem}
+#cam.mini{top:10px;right:10px;width:clamp(150px,22vw,230px)}#cam.mini #camPanel{display:none}
+#cam.setup{inset:0;border-radius:0;overflow:auto;padding:16px;display:flex;flex-direction:column;align-items:center;gap:12px}
+#cam.setup #camPanel,#cam.setup #camView,#cam.setup #camBar{width:min(100%,900px)}#cam.setup #camOverlay{pointer-events:auto;cursor:crosshair;touch-action:none}
+#camScores{font-family:ui-monospace,Menlo,monospace;font-size:.85rem}
+/* Training view: while a set runs, hide everything except the drill so it can be read from a few feet away. */
+body.training header,body.training #settingsCard,body.training footer{display:none}
+body.training .layout{grid-template-columns:minmax(0,1fr);max-width:760px;margin:auto}
+@media(max-width:720px){.layout{grid-template-columns:1fr}.detail{min-height:2em}}
+</style>
+</head>
+<body>
+<main>
+<header><p>Soccer Mat Trainer</p><h1>Body Feint</h1><p class="sub">Sell the step. Hold for a beat. Burst the other way.</p></header>
+<div class="layout">
+<section class="card stage" aria-label="Drill">
+<p id="round">Ready to practice</p>
+<!-- Visual cue only. Screen readers get a calmer, separate announcement in #sr. -->
+<div id="cue" class="cue">Start at 1</div>
+<p id="detail" class="detail">Face 4 with the 2 on your left and the 6 on your right.</p>
+<p id="feedback" class="feedback"></p>
+<div id="sr" class="sr-only" role="status" aria-live="polite"></div>
+<div class="mat" id="mat" role="group" aria-label="Mat layout. Far row 3, 4, 5. Near row 2, 1, 6.">
+<button class="zone" type="button" tabindex="-1" data-zone="3">3</button><button class="zone" type="button" tabindex="-1" data-zone="4">4</button><button class="zone" type="button" tabindex="-1" data-zone="5">5</button>
+<button class="zone" type="button" tabindex="-1" data-zone="2">2</button><button class="zone" type="button" tabindex="-1" data-zone="1" data-active="home">1</button><button class="zone" type="button" tabindex="-1" data-zone="6">6</button>
+</div>
+<p id="summary" hidden></p>
+<div class="controls">
+<button id="start" class="primary" type="button">Start set</button>
+<button id="walk" type="button">Walk through</button>
+<button id="stop" type="button" hidden>End set</button>
+</div>
+</section>
+<section class="card" id="settingsCard" aria-labelledby="settings">
+<h2 id="settings">Practice settings</h2>
+<p class="sub">Default: Rapid tempo, 10 reps with the plant on the left, then 10 on the right. Pick the Learn tempo to start slower.</p>
+<details id="options"><summary>Adjust the set</summary>
+<label>Response<select id="mode"><option value="timed">App sets the pace</option><option value="touch">Light stays on until touched (tap)</option><option value="camera">Light stays on until the camera sees a foot</option></select></label>
+<button id="camSetupBtn" type="button" hidden>Camera setup</button>
+<label>Pace<select id="pace"><option value="steady">Steady (uses Tempo)</option><option value="build">Build up: slow to fast over the set</option></select></label>
+<label>Tempo<select id="tempo"><option value="rapid" selected>Rapid</option><option value="learn">Learn</option><option value="build">Build</option><option value="quick">Quick</option></select></label>
+<label>Plant direction<select id="pattern"><option value="blocks" selected>Left block, then right block</option><option value="alternate">Alternate sides</option><option value="left">Left every rep</option><option value="right">Right every rep</option><option value="random">Random sides</option></select></label>
+<label>Reps<select id="reps"><option>4</option><option>6</option><option>8</option><option>10</option><option>12</option><option selected>20</option></select></label>
+<label><input type="checkbox" id="sound" checked> Go tone</label>
+</details>
+<h2>How to move</h2>
+<p class="sub">Each rep: the instruction flashes on screen, then one tone means go. The plant number lights with the tone, then the explode number lights. Rapid tempo rests 2 seconds at 1 between reps.</p>
+<ol class="directions">
+<li><strong>Plant.</strong> Take a sharp, short step toward 2 or 6. Let your shoulder follow.</li>
+<li><strong>Load it.</strong> Sink your weight over the planted foot and hold. Stay on that leg until the explode number lights.</li>
+<li><strong>Explode.</strong> Drive off that leg and take two quick steps the opposite way. Reset at 1.</li>
+</ol>
+<h2>Reaction modes</h2>
+<p class="sub">After the instruction flashes and the go tone sounds, the plant number lights and stays lit until it is touched, then the explode number does the same. With a tap, you or a partner touch the number on the screen. With the camera, an iPad mounted high looking down sees your foot cover the number. Reaction time is counted from the go tone. Past the target time the border turns red and dashed, but the light stays on and the lag is logged. After you touch the plant number the app pauses for your load time, then lights the explode number.</p>
+<p class="sub">Build up starts slow and gets faster rep by rep: shorter rests, a shorter load, a tighter target time and a slightly higher go tone.</p>
+<h2>Progress</h2>
+<div id="progress"></div>
+<h2>Set up</h2>
+<ul class="directions">
+<li>Stand at 1 with the mat's numbers reading upright, facing 4.</li>
+<li>Prop the phone or iPad beyond the far row, screen facing you. For camera mode, mount the iPad high, looking down at the whole mat.</li>
+<li>Use a firm, non-slip floor (not a loose rug) and warm up first.</li>
+<li>Leave room on both sides for two exit steps.</li>
+</ul>
+</section>
+</div>
+<footer><small>Cues use the numbers on the mat to orient you. Stop if anything hurts.</small></footer>
+</main>
+
+<div id="cam" class="mini" hidden>
+<div id="camPanel">
+<h2>Camera setup</h2>
+<p id="camStatus" class="sub" role="status"></p>
+<div class="controls">
+<button id="camOn" type="button">Turn on camera</button>
+<button id="camPlace" type="button">Mark the numbers</button>
+<button id="camCapture" type="button">Capture empty mat</button>
+</div>
+<label>Camera<select id="camFacing"><option value="user">Front (the side with the screen)</option><option value="environment">Back</option></select></label>
+<label>Trigger level: <output id="camThrOut"></output> (lower reacts more easily)<input id="camThr" type="range" min="6" max="70" step="1"></label>
+<label>Circle size: <output id="camRadiusOut"></output><input id="camRadius" type="range" min="3" max="12" step="0.5"></label>
+<p id="camScores" class="sub"></p>
+<div class="controls"><button id="camDone" class="primary" type="button">Done</button></div>
+</div>
+<div id="camView"><video id="camVideo" playsinline muted autoplay></video><canvas id="camOverlay" width="640" height="360"></canvas></div>
+<div id="camBar"><span>Camera on. Nothing is recorded or sent.</span><button id="camOff" type="button">Turn off</button></div>
+</div>
+
+<script>
+"use strict";
+
+const tempos = {
+  // flash = how long the instruction shows before the go tone.
+  // hold = time loading the planted leg before the explosion.
+  // explode = how long the explode number stays lit in the app-paced mode.
+  // reset = rest at 1 between reps.
+  // target = how quickly the player should reach a lit number. These are starting
+  // points: adjust them after you see real times from your players.
+  rapid: { flash: 900, hold: 500, explode: 700, reset: 2000, target: 900 },
+  learn: { flash: 2000, hold: 1600, explode: 850, reset: 3500, target: 2000 },
+  build: { flash: 1400, hold: 1000, explode: 850, reset: 3000, target: 1400 },
+  quick: { flash: 1100, hold: 600, explode: 750, reset: 2500, target: 1000 },
+};
+const opposite = { left: "right", right: "left" };
+const markers = { left: 2, right: 6 };
+const HOME = 1;
+
+// The engine produces cues independently of the screen and audio.
+function makeDirections(pattern, count) {
+  if (pattern === "left" || pattern === "right") return Array(count).fill(pattern);
+  if (pattern === "random") return Array.from({ length: count }, () => Math.random() < 0.5 ? "left" : "right");
+  if (pattern === "blocks") return Array.from({ length: count }, (_, index) => index < Math.ceil(count / 2) ? "left" : "right");
+  return Array.from({ length: count }, (_, index) => index % 2 ? "right" : "left");
+}
+
+// Pace for each rep. Steady uses one tempo; Build up slides from Learn to Quick across the set.
+function makePace(ramp, base) {
+  return (index, total) => {
+    if (!ramp || total < 2) {
+      return { hold: base.hold, reset: base.reset, ready: base.flash, explode: base.explode, target: base.target, level: null };
+    }
+    const f = index / (total - 1);
+    const lerp = (a, b) => Math.round(a + (b - a) * f);
+    const slow = tempos.learn, fast = tempos.quick;
+    return {
+      hold: lerp(slow.hold, fast.hold),
+      reset: lerp(slow.reset, fast.reset),
+      ready: lerp(2400, 1000),
+      explode: lerp(850, 600),
+      target: lerp(slow.target, fast.target),
+      level: 1 + Math.min(4, Math.floor(f * 5)),
+    };
+  };
+}
+
+// `zone` and `wait` tell touch and camera modes which number to light and hold until touched.
+// Each rep: ready (instruction flashes), plant (go tone), exit (explode), reset (timed rest).
+function* feintCues(directions, pace, countdown) {
+  if (countdown) {
+    const side = directions[0];
+    for (const n of [3, 2, 1]) {
+      yield { phase: "count", n, index: 0, side, exit: opposite[side], duration: 800 };
+    }
+  }
+  for (const [index, side] of directions.entries()) {
+    const exit = opposite[side];
+    const p = pace(index, directions.length);
+    const common = { index, side, exit, level: p.level };
+    yield { ...common, phase: "ready", duration: p.ready };
+    yield { ...common, phase: "plant", zone: markers[side], wait: true, target: p.target, duration: p.hold };
+    yield { ...common, phase: "exit", zone: markers[exit], wait: true, target: p.target, duration: p.explode };
+    yield { ...common, phase: "reset", duration: p.reset };
+  }
+}
+
+function summarize(records) {
+  if (!records.length) return null;
+  const mean = list => list.reduce((sum, x) => sum + x, 0) / list.length;
+  const count = status => records.filter(r => r.status === status).length;
+  const behind = records.filter(r => r.status !== "ontime");
+  const avgOf = test => {
+    const list = records.filter(test);
+    return list.length ? mean(list.map(r => r.ms)) : null;
+  };
+  return {
+    n: records.length,
+    avg: mean(records.map(r => r.ms)),
+    best: Math.min(...records.map(r => r.ms)),
+    onTime: count("ontime"), late: count("late"), missed: count("missed"),
+    lag: behind.length ? mean(behind.map(r => r.ms - r.target)) : null,
+    plant: avgOf(r => r.phase === "plant"),
+    explode: avgOf(r => r.phase === "exit"),
+    left: avgOf(r => r.phase === "plant" && r.side === "left"),
+    right: avgOf(r => r.phase === "plant" && r.side === "right"),
+  };
+}
+
+const sec = ms => (ms / 1000).toFixed(2) + " s";
+const $ = id => document.getElementById(id);
+
+const ui = Object.fromEntries(
+  ["round", "cue", "detail", "feedback", "sr", "mat", "summary", "progress",
+   "start", "walk", "stop", "mode", "pace", "tempo", "pattern", "reps", "sound", "camSetupBtn"].map(id => [id, $(id)])
+);
+const zoneEls = Object.fromEntries(
+  [...document.querySelectorAll("[data-zone]")].map(el => [el.dataset.zone, el])
+);
+const settings = [ui.mode, ui.pace, ui.tempo, ui.pattern, ui.reps, ui.sound];
+let session;
+let timer;
+let audio;
+let wakeLock;
+
+// Lights one zone by its mat number (or none).
+function highlight(zone, phase) {
+  for (const el of Object.values(zoneEls)) delete el.dataset.active;
+  if (zone) zoneEls[zone].dataset.active = phase;
+}
+
+// The go tone: loud and bright enough to cut through shoe noise.
+// (iPhones can mute Web Audio when the silent switch is on, so keep the screen cue visible.)
+function tone(frequency) {
+  if (!ui.sound.checked || audio?.state !== "running") return;
+  const now = audio.currentTime;
+  const oscillator = audio.createOscillator();
+  const volume = audio.createGain();
+  oscillator.type = "triangle";
+  oscillator.frequency.value = frequency;
+  volume.gain.setValueAtTime(0.35, now);
+  volume.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+  oscillator.connect(volume).connect(audio.destination);
+  oscillator.start(now);
+  oscillator.stop(now + 0.18);
+}
+
+// Screen-reader text changes once per step, not on every fast phase change.
+function srSay(message) {
+  ui.sr.textContent = message;
+}
+
+// Keep the screen on so a set is not interrupted by the phone dimming.
+async function keepAwake() {
+  try {
+    const lock = await navigator.wakeLock?.request("screen");
+    if (!lock) return;
+    if (!session) { lock.release().catch(() => {}); return; }
+    wakeLock?.release().catch(() => {});
+    wakeLock = lock;
+  } catch { /* Not supported or denied; the set still runs. */ }
+}
+
+function releaseAwake() {
+  wakeLock?.release().catch(() => {});
+  wakeLock = null;
+}
+
+// Marks which zone (if any) is waiting to be touched: it pulses and becomes focusable.
+function markWaiting(zone) {
+  for (const [number, el] of Object.entries(zoneEls)) {
+    const on = Number(number) === zone;
+    el.tabIndex = on ? 0 : -1;
+    if (on) el.dataset.wait = ""; else delete el.dataset.wait;
+    delete el.dataset.late;
+  }
+}
+
+function setFeedback(text, status) {
+  ui.feedback.textContent = text;
+  if (status) ui.feedback.dataset.status = status; else delete ui.feedback.dataset.status;
+}
+
+function repLabel(index, side) {
+  if (session.blocks) {
+    const left = side === "left";
+    const first = session.firstHalf;
+    return `${left ? "Left" : "Right"} side · rep ${left ? index + 1 : index - first + 1} of ${left ? first : session.total - first}`;
+  }
+  return `Rep ${index + 1} of ${session.total}`;
+}
+
+// Re-runs the one-shot flash animation on the cue.
+function flashCue() {
+  ui.cue.classList.remove("flash");
+  void ui.cue.offsetWidth;
+  ui.cue.classList.add("flash");
+}
+
+function showCue(step) {
+  const { index, phase, side, exit } = step;
+  const touch = session.touch;
+  const plantText = "Plant " + side;
+  const exitText = "Explode " + exit;
+  const pitch = 1 + 0.06 * ((step.level || 1) - 1);
+  const speed = step.level ? ` · speed ${step.level} of 5` : "";
+  ui.round.textContent = session.walk ? "Walk-through" : repLabel(index, side) + speed;
+  switch (phase) {
+    case "count":
+      ui.round.textContent = "Get ready";
+      ui.cue.textContent = String(step.n);
+      ui.detail.textContent = "Get set at 1, eyes up.";
+      highlight(HOME, "home");
+      break;
+    case "ready": {
+      // The instruction flashes on screen. The go tone sounds when the plant number lights.
+      highlight(HOME, "home");
+      setFeedback("");
+      ui.cue.textContent = `${plantText}\n${exitText}`;
+      flashCue();
+      const switching = session.blocks && index === session.firstHalf ? "Switch sides. " : "";
+      ui.detail.textContent = switching + (session.walk ? "Tap Next cue to go." : "Wait for the tone.");
+      srSay(`${repLabel(index, side)}. ${plantText}, then ${exitText.toLowerCase()}.`);
+      break;
+    }
+    case "plant":
+      ui.cue.textContent = "GO! " + plantText;
+      ui.detail.textContent = touch
+        ? `Reach ${markers[side]}, then sink into the planted leg and hold.`
+        : "Short step. Drop the shoulder, sink into the planted leg and hold. Feel it load.";
+      highlight(markers[side], "plant");
+      tone(880 * pitch);
+      flashCue();
+      if (touch) srSay("Go. " + plantText + ".");
+      break;
+    case "exit":
+      ui.cue.textContent = exitText;
+      ui.detail.textContent = touch
+        ? `Reach ${markers[exit]}. Explode!`
+        : "Explode off the planted leg. Take two quick steps.";
+      highlight(markers[exit], "exit");
+      flashCue();
+      if (touch) srSay(exitText + ".");
+      break;
+    case "reset":
+      ui.cue.textContent = "Reset at 1";
+      ui.detail.textContent = "Walk back to 1 and set your stance.";
+      highlight(HOME, "home");
+      session.completed = index + 1;
+      break;
+  }
+}
+
+// ---- Progress history (stored on this device only; no names) ----
+const HISTORY_KEY = "bodyfeint.history";
+
+function loadHistory() {
+  try { return JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]"); } catch { return []; }
+}
+
+function saveHistory(list) {
+  try { localStorage.setItem(HISTORY_KEY, JSON.stringify(list.slice(-30))); } catch { /* Storage unavailable. */ }
+}
+
+let clearArmed = false;
+
+function renderProgress() {
+  const list = loadHistory();
+  const box = ui.progress;
+  box.textContent = "";
+  if (!list.length) {
+    const p = document.createElement("p");
+    p.className = "sub";
+    p.textContent = "Tap and camera sets are logged here with reaction times, so you can watch them improve.";
+    box.append(p);
+    return;
+  }
+  const mean = items => items.reduce((sum, e) => sum + e.avg, 0) / items.length;
+  const trend = document.createElement("p");
+  const last = list.slice(-3), before = list.slice(-6, -3);
+  trend.textContent = before.length
+    ? `Last ${last.length} sets: ${sec(mean(last))} average reaction, ${sec(Math.abs(mean(last) - mean(before)))} ${mean(last) <= mean(before) ? "faster" : "slower"} than the ${before.length} before.`
+    : `Latest set: ${sec(list.at(-1).avg)} average reaction.`;
+  const table = document.createElement("table");
+  table.innerHTML = "<caption>Recent sets. Compare like with like: same mode and pace.</caption><thead><tr><th>Date</th><th>Mode</th><th>Avg</th><th>On time</th></tr></thead>";
+  const body = document.createElement("tbody");
+  for (const entry of list.slice(-8).reverse()) {
+    const row = body.insertRow();
+    row.insertCell().textContent = new Date(entry.t).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+    row.insertCell().textContent = (entry.mode === "camera" ? "Camera" : "Tap") + (entry.ramp ? ", build" : "");
+    row.insertCell().textContent = sec(entry.avg);
+    const cell = row.insertCell();
+    const pct = Math.round(100 * entry.onTime / entry.n);
+    const meter = document.createElement("meter");
+    meter.min = 0; meter.max = 100; meter.value = pct;
+    meter.setAttribute("aria-label", `${pct} percent on time`);
+    cell.append(meter, ` ${pct}%`);
+  }
+  table.append(body);
+  const clear = document.createElement("button");
+  clear.type = "button";
+  clear.className = "linkish";
+  clear.textContent = clearArmed ? "Tap again to clear all history" : "Clear history";
+  clear.addEventListener("click", () => {
+    if (!clearArmed) { clearArmed = true; renderProgress(); return; }
+    clearArmed = false;
+    saveHistory([]);
+    renderProgress();
+  });
+  box.append(trend, table, clear);
+}
+
+function finish(reason) {
+  if (!session) return;
+  clearTimeout(timer);
+  clearTimeout(session.waiting?.lateTimer);
+  releaseAwake();
+  markWaiting(null);
+  const { completed, total, walk, records, touch, camera, ramp } = session;
+  session = null;
+  document.body.classList.remove("training");
+  for (const control of settings) control.disabled = false;
+  ui.tempo.disabled = ui.pace.value === "build";
+  ui.start.disabled = false;
+  ui.walk.hidden = false;
+  ui.walk.textContent = "Walk through";
+  ui.stop.hidden = true;
+  ui.round.textContent = reason;
+  ui.cue.textContent = "Back to 1";
+  ui.detail.textContent = "Could you push away without an extra step? Repeat the slower pace on the side that felt less balanced.";
+  setFeedback("");
+  highlight(HOME, "home");
+  ui.summary.hidden = walk;
+  const lines = [`Cued reps: ${completed} of ${total}.`];
+  const stats = touch ? summarize(records) : null;
+  if (stats) {
+    lines.push(`Reaction: ${sec(stats.avg)} average, ${sec(stats.best)} best.`);
+    lines.push(`On time ${stats.onTime} of ${stats.n}. Late ${stats.late}. Missed ${stats.missed}.`);
+    if (stats.lag !== null) lines.push(`Average lag when behind: +${sec(stats.lag)}.`);
+    const parts = [];
+    if (stats.plant !== null) parts.push(`plant ${sec(stats.plant)}`);
+    if (stats.explode !== null) parts.push(`explode ${sec(stats.explode)}`);
+    if (stats.left !== null) parts.push(`left plant ${sec(stats.left)}`);
+    if (stats.right !== null) parts.push(`right plant ${sec(stats.right)}`);
+    if (parts.length) lines.push(parts.join(", ") + ".");
+    if (stats.n >= 2) {
+      saveHistory([...loadHistory(), {
+        t: Date.now(), mode: camera ? "camera" : "touch", ramp, reps: total,
+        n: stats.n, avg: Math.round(stats.avg), best: Math.round(stats.best),
+        onTime: stats.onTime, late: stats.late, missed: stats.missed,
+      }]);
+      renderProgress();
+    }
+  }
+  ui.summary.textContent = lines.join("\n");
+  srSay(walk ? reason : `${reason}. ${lines.join(" ")}`);
+  if (document.visibilityState === "visible") ui.start.focus();
+}
+
+function advance() {
+  if (!session) return;
+  const next = session.cues.next();
+  if (next.done) {
+    finish(session.walk ? "Walk-through complete" : "Set complete");
+    return;
+  }
+  const step = next.value;
+  showCue(step);
+  if (session.walk) return;
+  if (session.touch && step.wait) {
+    // The light stays on until the matching number is reached.
+    const waiting = {
+      zone: step.zone, phase: step.phase, side: step.side, target: step.target,
+      hold: step.duration, since: performance.now(), armed: !session.camera,
+    };
+    session.waiting = waiting;
+    markWaiting(step.zone);
+    if (step.target) {
+      // Past the target the light stays on, but it is marked late and the lag is logged.
+      waiting.lateTimer = setTimeout(() => {
+        if (session?.waiting !== waiting) return;
+        zoneEls[waiting.zone].dataset.late = "";
+        ui.detail.textContent = "Late. The light stays on until you reach it.";
+      }, step.target);
+    }
+    return;
+  }
+  timer = setTimeout(advance, step.duration);
+}
+
+// Called when the lit number is reached (tap, keyboard or camera). Only the lit number counts.
+function hit(zone, at) {
+  const waiting = session?.waiting;
+  if (!waiting || waiting.zone !== zone) return;
+  clearTimeout(waiting.lateTimer);
+  const reaction = Math.max(0, (at ?? performance.now()) - waiting.since);
+  session.waiting = null;
+  markWaiting(null);
+  highlight(null);
+  if (waiting.target) {
+    const status = reaction <= waiting.target ? "ontime" : reaction <= waiting.target * 2 ? "late" : "missed";
+    session.records.push({ phase: waiting.phase, side: waiting.side, ms: reaction, target: waiting.target, status });
+    const label = status === "ontime" ? "on time"
+      : status === "late" ? `late, +${sec(reaction - waiting.target)}`
+      : `missed, +${sec(reaction - waiting.target)} behind`;
+    const text = `${waiting.phase === "plant" ? "Plant" : "Explode"} ${sec(reaction)} · ${label}`;
+    setFeedback(text, status);
+    srSay(text);
+  }
+  if (waiting.phase === "plant") {
+    // Reaching the plant number starts the load: hold before the explode light.
+    ui.cue.textContent = "Hold. Load it.";
+    ui.detail.textContent = "Stay on the planted leg until the next light.";
+  }
+  timer = setTimeout(advance, waiting.phase === "plant" ? waiting.hold : 0);
+}
+
+function start(walk) {
+  if (session) return;
+  const mode = ui.mode.value;
+  if (!walk && mode === "camera" && !camReady()) {
+    openCamSetup();
+    camStatus("Finish the setup below, then press Done and Start set.");
+    return;
+  }
+  const total = walk ? 1 : Number(ui.reps.value);
+  const directions = makeDirections(ui.pattern.value, total);
+  const ramp = !walk && ui.pace.value === "build";
+  const pace = makePace(ramp, tempos[ui.tempo.value]);
+  document.getElementById("options").open = false;
+  session = {
+    walk, total, completed: 0, ramp,
+    blocks: !walk && ui.pattern.value === "blocks",
+    firstHalf: Math.ceil(total / 2),
+    touch: !walk && mode !== "timed",
+    camera: !walk && mode === "camera",
+    waiting: null,
+    records: [],
+    cues: feintCues(directions, pace, !walk),
+  };
+  if (ui.sound.checked) {
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    try {
+      audio ??= AudioContext && new AudioContext();
+      audio?.resume().catch(() => {});
+    } catch { /* On-screen cues remain available. */ }
+  }
+  for (const control of settings) control.disabled = true;
+  ui.start.disabled = true;
+  ui.walk.hidden = !walk;
+  ui.walk.textContent = "Next cue";
+  ui.stop.hidden = false;
+  ui.stop.textContent = walk ? "End walk-through" : "End set";
+  ui.summary.hidden = true;
+  setFeedback("");
+  document.body.classList.add("training");
+  if (session.camera) showMiniCam();
+  keepAwake();
+  advance();
+}
+
+// ---- Camera: sees a foot covering the lit number ----
+const camBox = $("cam"), camVideo = $("camVideo"), camOverlay = $("camOverlay");
+const cam = {
+  stream: null, running: false, facing: "user", thr: 22, radius: 0.06, pos: {},
+  w: 320, h: 180, canvas: document.createElement("canvas"), ctx: null,
+  masks: {}, baseline: null, capture: null, state: {}, scores: {}, placing: 0, lastReadout: 0,
+};
+const CAM_KEY = "bodyfeint.camera";
+
+try {
+  const saved = JSON.parse(localStorage.getItem(CAM_KEY) || "{}");
+  if (saved.pos) cam.pos = saved.pos;
+  if (saved.radius) cam.radius = saved.radius;
+  if (saved.thr) cam.thr = saved.thr;
+  if (saved.facing) cam.facing = saved.facing;
+} catch { /* Start with defaults. */ }
+
+function saveCam() {
+  try {
+    localStorage.setItem(CAM_KEY, JSON.stringify({ pos: cam.pos, radius: cam.radius, thr: cam.thr, facing: cam.facing }));
+  } catch { /* Storage unavailable. */ }
+}
+
+const allPositioned = () => [1, 2, 3, 4, 5, 6].every(n => cam.pos[n]);
+const camReady = () => Boolean(cam.stream && cam.baseline && allPositioned());
+
+function camStatus(message) {
+  $("camStatus").textContent = message;
+}
+
+function camStatusDefault() {
+  if (cam.placing) camStatus(`Tap number ${cam.placing} on the picture.`);
+  else if (!cam.stream) camStatus("Turn on the camera. Mount the iPad high so the picture shows the whole mat from above.");
+  else if (!allPositioned()) camStatus("Press Mark the numbers, then tap 1 through 6 on the picture.");
+  else if (!cam.baseline) camStatus("Clear all feet off the mat, then press Capture empty mat.");
+  else camStatus("Ready. Step on a number to test it: its circle should light. Adjust the trigger level if it misses or fires too easily.");
+}
+
+function syncCamControls() {
+  $("camThr").value = cam.thr;
+  $("camThrOut").textContent = cam.thr;
+  $("camRadius").value = cam.radius * 100;
+  $("camRadiusOut").textContent = Math.round(cam.radius * 100) + "%";
+  $("camFacing").value = cam.facing;
+}
+
+// Pixel indices inside each numbered circle, at processing resolution.
+function buildMasks() {
+  cam.masks = {};
+  const { w, h } = cam;
+  for (const n of [1, 2, 3, 4, 5, 6]) {
+    const p = cam.pos[n];
+    if (!p) continue;
+    const cx = p.x * w, cy = p.y * h, r = cam.radius * w;
+    const indices = [];
+    for (let y = Math.max(0, Math.floor(cy - r)); y <= Math.min(h - 1, Math.ceil(cy + r)); y++) {
+      for (let x = Math.max(0, Math.floor(cx - r)); x <= Math.min(w - 1, Math.ceil(cx + r)); x++) {
+        if ((x - cx) ** 2 + (y - cy) ** 2 <= r * r) indices.push(y * w + x);
+      }
+    }
+    cam.masks[n] = Int32Array.from(indices);
+  }
+}
+
+// Average difference between the live picture and the empty-mat picture inside each circle.
+function scoreZones(gray, baseline, masks) {
+  const scores = {};
+  for (const [n, mask] of Object.entries(masks)) {
+    let total = 0;
+    for (let i = 0; i < mask.length; i++) total += Math.abs(gray[mask[i]] - baseline[mask[i]]);
+    scores[n] = mask.length ? total / mask.length : 0;
+  }
+  return scores;
+}
+
+// A number counts as covered after two frames in a row above the trigger level.
+// `onset` is the first frame of that run, so the time is not delayed by the confirmation frame.
+function updateCover(state, scores, thr, now) {
+  for (const [n, score] of Object.entries(scores)) {
+    const s = state[n] ||= { streak: 0, onset: 0, covered: false };
+    if (score > thr) {
+      if (s.streak === 0) s.onset = now;
+      s.streak++;
+      s.covered = s.streak >= 2;
+    } else {
+      s.streak = 0;
+      s.covered = false;
+    }
+  }
+}
+
+function processGray(gray, now) {
+  const { w, h } = cam;
+  if (cam.capture) {
+    const cap = cam.capture;
+    for (let i = 0; i < gray.length; i++) cap.sum[i] += gray[i];
+    if (++cap.frames >= 10) {
+      cam.baseline = cap.sum.map(v => v / cap.frames);
+      cam.capture = null;
+      cam.state = {};
+      camStatusDefault();
+    }
+  }
+  if (cam.baseline) {
+    cam.scores = scoreZones(gray, cam.baseline, cam.masks);
+    updateCover(cam.state, cam.scores, cam.thr, now);
+    const waiting = session?.waiting;
+    if (waiting && session.camera) {
+      const s = cam.state[waiting.zone];
+      if (s) {
+        // The number must be seen clear first, so a foot already on it cannot trigger early.
+        if (s.streak === 0) waiting.armed = true;
+        else if (s.covered && waiting.armed) hit(waiting.zone, s.onset);
+      }
+    }
+  }
+  if (!camBox.hidden) {
+    drawOverlay();
+    if (camBox.classList.contains("setup") && now - cam.lastReadout > 250) {
+      cam.lastReadout = now;
+      $("camScores").textContent = cam.baseline
+        ? "Scores: " + [1, 2, 3, 4, 5, 6].map(n => `${n}: ${Math.round(cam.scores[n] ?? 0)}`).join("   ") + `   (trigger ${cam.thr})`
+        : "";
+    }
+  }
+}
+
+function processFrame(now) {
+  cam.ctx.drawImage(camVideo, 0, 0, cam.w, cam.h);
+  const { data } = cam.ctx.getImageData(0, 0, cam.w, cam.h);
+  const gray = cam.gray ||= new Float32Array(cam.w * cam.h);
+  for (let i = 0, p = 0; i < gray.length; i++, p += 4) {
+    gray[i] = 0.299 * data[p] + 0.587 * data[p + 1] + 0.114 * data[p + 2];
+  }
+  processGray(gray, now);
+}
+
+function drawOverlay() {
+  const c = camOverlay.getContext("2d");
+  if (!c) return;
+  const W = camOverlay.width, H = camOverlay.height;
+  c.clearRect(0, 0, W, H);
+  c.lineWidth = 3;
+  c.font = "bold 22px sans-serif";
+  c.textAlign = "center";
+  c.textBaseline = "middle";
+  for (const n of [1, 2, 3, 4, 5, 6]) {
+    const p = cam.pos[n];
+    if (!p) continue;
+    const covered = cam.state[n]?.covered;
+    const lit = session?.waiting?.zone === n;
+    c.beginPath();
+    c.arc(p.x * W, p.y * H, cam.radius * W, 0, Math.PI * 2);
+    if (covered) { c.fillStyle = "rgba(217,250,128,.45)"; c.fill(); }
+    c.strokeStyle = lit ? "#ffb347" : covered ? "#d9fa80" : "rgba(255,255,255,.75)";
+    c.lineWidth = lit ? 5 : 3;
+    c.stroke();
+    c.fillStyle = "#fff";
+    c.fillText(String(n), p.x * W, p.y * H);
+  }
+}
+
+function setupFrameSize() {
+  const vw = camVideo.videoWidth || 16, vh = camVideo.videoHeight || 9;
+  cam.w = 320;
+  cam.h = Math.max(1, Math.round(320 * vh / vw));
+  cam.canvas.width = cam.w;
+  cam.canvas.height = cam.h;
+  cam.ctx = cam.canvas.getContext("2d", { willReadFrequently: true });
+  cam.gray = null;
+  camOverlay.width = 640;
+  camOverlay.height = Math.max(1, Math.round(640 * vh / vw));
+  buildMasks();
+  cam.baseline = null;
+  cam.state = {};
+}
+
+function startLoop() {
+  if (cam.running) return;
+  cam.running = true;
+  const tick = now => {
+    if (!cam.running) return;
+    processFrame(typeof now === "number" ? now : performance.now());
+    schedule();
+  };
+  const schedule = () => camVideo.requestVideoFrameCallback
+    ? camVideo.requestVideoFrameCallback(tick)
+    : requestAnimationFrame(tick);
+  schedule();
+}
+
+async function startCamera() {
+  if (cam.stream) return true;
+  if (!navigator.mediaDevices?.getUserMedia) {
+    camStatus("This page cannot use the camera. Open the app from an https address, not a saved file.");
+    return false;
+  }
+  try {
+    cam.stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: cam.facing }, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 60 } },
+      audio: false,
+    });
+  } catch {
+    camStatus("The camera is blocked or unavailable. Allow camera access for this page, then try again.");
+    return false;
+  }
+  camVideo.srcObject = cam.stream;
+  await camVideo.play().catch(() => {});
+  if (!camVideo.videoWidth) await new Promise(resolve => camVideo.addEventListener("loadedmetadata", resolve, { once: true }));
+  setupFrameSize();
+  startLoop();
+  camStatusDefault();
+  return true;
+}
+
+function stopStream() {
+  cam.running = false;
+  cam.stream?.getTracks().forEach(track => track.stop());
+  cam.stream = null;
+  camVideo.srcObject = null;
+  cam.baseline = null;
+  cam.capture = null;
+  cam.state = {};
+}
+
+function stopCamera() {
+  stopStream();
+  camBox.hidden = true;
+}
+
+function openCamSetup() {
+  camBox.hidden = false;
+  camBox.className = "setup";
+  syncCamControls();
+  camStatusDefault();
+}
+
+function showMiniCam() {
+  if (!cam.stream) return;
+  camBox.hidden = false;
+  camBox.className = "mini";
+}
+
+// ---- Wiring ----
+function syncModeUI() {
+  ui.camSetupBtn.hidden = ui.mode.value !== "camera";
+  ui.tempo.disabled = ui.pace.value === "build";
+  if (ui.mode.value !== "camera") stopCamera();
+}
+
+ui.mode.addEventListener("change", syncModeUI);
+ui.pace.addEventListener("change", syncModeUI);
+ui.camSetupBtn.addEventListener("click", openCamSetup);
+$("camOn").addEventListener("click", async () => { await startCamera(); });
+$("camOff").addEventListener("click", stopCamera);
+$("camDone").addEventListener("click", () => { cam.placing = 0; if (cam.stream) showMiniCam(); else camBox.hidden = true; });
+$("camPlace").addEventListener("click", () => {
+  if (!cam.stream) { camStatus("Turn on the camera first."); return; }
+  cam.pos = {};
+  cam.placing = 1;
+  buildMasks();
+  camStatusDefault();
+});
+$("camCapture").addEventListener("click", () => {
+  if (!cam.stream) { camStatus("Turn on the camera first."); return; }
+  if (!allPositioned()) { camStatus("Mark the numbers first."); return; }
+  cam.capture = { frames: 0, sum: new Float32Array(cam.w * cam.h) };
+  camStatus("Capturing the empty mat. Keep everyone off it.");
+});
+$("camFacing").addEventListener("change", async event => {
+  cam.facing = event.target.value;
+  saveCam();
+  if (cam.stream) { stopStream(); await startCamera(); }
+});
+$("camThr").addEventListener("input", event => {
+  cam.thr = Number(event.target.value);
+  $("camThrOut").textContent = cam.thr;
+  saveCam();
+});
+$("camRadius").addEventListener("input", event => {
+  cam.radius = Number(event.target.value) / 100;
+  $("camRadiusOut").textContent = Math.round(cam.radius * 100) + "%";
+  buildMasks();
+  cam.baseline = null;
+  saveCam();
+  camStatusDefault();
+});
+camOverlay.addEventListener("pointerdown", event => {
+  if (!cam.placing) return;
+  const rect = camOverlay.getBoundingClientRect();
+  cam.pos[cam.placing] = {
+    x: Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width)),
+    y: Math.min(1, Math.max(0, (event.clientY - rect.top) / rect.height)),
+  };
+  cam.placing = cam.placing >= 6 ? 0 : cam.placing + 1;
+  buildMasks();
+  cam.baseline = null;
+  if (!cam.placing) saveCam();
+  camStatusDefault();
+});
+camVideo.addEventListener("resize", () => {
+  if (!cam.stream) return;
+  setupFrameSize();
+  camStatus("The camera view changed shape. Check the circles and capture the empty mat again. Keep the iPad in one orientation.");
+});
+
+ui.start.addEventListener("click", () => start(false));
+ui.walk.addEventListener("click", () => session?.walk ? advance() : start(true));
+ui.stop.addEventListener("click", () => finish(session?.walk ? "Walk-through ended" : "Set ended"));
+// pointerdown responds faster than click; click with detail 0 covers keyboard activation.
+ui.mat.addEventListener("pointerdown", event => {
+  const el = event.target.closest("[data-zone]");
+  if (el) hit(Number(el.dataset.zone));
+});
+ui.mat.addEventListener("click", event => {
+  const el = event.target.closest("[data-zone]");
+  if (el && event.detail === 0) hit(Number(el.dataset.zone));
+});
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) { finish("Practice interrupted"); stopCamera(); }
+});
+window.addEventListener("pagehide", () => { finish("Practice interrupted"); stopCamera(); });
+
+syncModeUI();
+renderProgress();
+</script>
+</body>
+</html>
